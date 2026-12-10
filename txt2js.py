@@ -60,15 +60,18 @@ def process_bookmarks(text):
     -------
     list of dicts
         The processed bookmarks, same format as in bookmarks.js.
+    dict
+        The replacements specified by "#define" lines.
 
     """
-    lines = [
-        line
-        for line in txt.split("\n")
-        if line.strip() != "" and not line.strip().startswith("#")
+    lines = [line for line in txt.split("\n") if line.strip() != ""]
+    lines_macros = [line for line in lines if line.startswith("#define ")]
+    macros = dict(line.split()[1:] for line in lines_macros)
+    lines_bookmarks = [
+        line for line in lines if not line.strip().startswith("#")
     ]
     bookmarks = []
-    for line in lines:
+    for line in lines_bookmarks:
         indent = n_indent_levels(line)
         if len(bookmarks) == 0 and indent != 0:
             msg = "The first bookmark should have no indentation."
@@ -102,7 +105,7 @@ def process_bookmarks(text):
                 raise ValueError(msg)
         bookmarks.append(bookmark)
         last_indent = indent
-    return bookmarks
+    return bookmarks, macros
 
 
 if __name__ == "__main__":
@@ -138,11 +141,24 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # Read all the input files
-    bookmarks = []
+    bookmarks, macros = [], {}
     for filepath in args.files:
         with open(os.path.expanduser(filepath), mode="r") as f:
             txt = f.read()
-        bookmarks += process_bookmarks(txt)
+        new_bookmarks, new_macros = process_bookmarks(txt)
+        bookmarks += new_bookmarks
+        for key, value in new_macros.items():
+            if key in macros:
+                if new_macros[key] != macros[key]:
+                    msg = f'Inconsistent values for the "{key}" macro.'
+                    raise ValueError(msg)
+            else:
+                macros[key] = value
+
+    # Apply the macros
+    for bookmark in bookmarks:
+        for key, value in macros.items():
+            bookmark["url"] = bookmark["url"].replace(f"<{key}>", value)
 
     # Create the output file
     bookmarks = [

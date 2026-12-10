@@ -33,10 +33,27 @@ of this syntax. To summarise:
  - The URL of an indented bookmark line will be prepended with the URL of its parent bookmark.
  - Nested indentations are supported.
  - An indentation level is 4 spaces, no more, no less.
- - Lines which first non-blank character is `#` are treated as comments and thus ignored.
+ - Lines which first non-blank character is `#` are treated as comments and thus ignored (see exception below with
+   macros).
  - Empty lines are ignored.
 
 Use `python txt2js.py --help` for instructions on how to use this script.
+
+Bookmark text files can contain "macro" lines of the form (no indentation):
+
+```
+#define key value
+```
+
+Any string `<key>` found in the URLs of the bookmarks will be replaced by `value`, for example:
+
+```
+#define GITHUB https://github.com
+Github actions: <GITHUB>/actions #github
+```
+
+This works across files. The same macro can be defined several times across multiple files, provided that the
+corresponding value is the same. Any indented `#define` line will be ignored.
 
 # Organic software :seedling:
 
